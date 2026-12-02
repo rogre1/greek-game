@@ -1,0 +1,417 @@
+<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><meta charset="utf-8">
+<title>Πού είναι;</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;800&family=Commissioner:wght@400;600;800&display=swap">
+<style>
+
+/* Layout: one centered column like a phone card deck; a Greek-key band crowns the page. Deliberately light only. */
+:root{
+  --bg:#F3F7FA;        /* whitewashed wall, cool */
+  --card:#FFFFFF;
+  --ink:#0E2A47;       /* navy */
+  --muted:#5B7088;
+  --line:#D9E3EC;
+  --sea:#13A1A6;       /* turquoise */
+  --sea-soft:#E1F4F4;
+  --deep:#1D4E89;      /* Aegean blue */
+  --good:#1E9E62; --good-soft:#E3F5EC;
+  --bad:#D2483B;  --bad-soft:#FBE9E7;
+  --gold:#E8A33A;
+  --f-he:"Assistant", "Arial Hebrew", system-ui, sans-serif;
+  --f-gr:"Commissioner", "Noto Sans", "Helvetica Neue", system-ui, sans-serif;
+  color-scheme: light;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-he);font-size:17px;line-height:1.5;margin:0}
+.key{height:14px;background-color:var(--deep);
+  background-image:
+   linear-gradient(90deg,transparent 0 2px,var(--bg) 2px 4px,transparent 4px 14px,var(--bg) 14px 16px,transparent 16px),
+   linear-gradient(var(--bg),var(--bg));
+  background-size:28px 14px,28px 2px;background-position:0 0,0 6px;background-repeat:repeat-x;opacity:.9}
+.wrap{max-width:560px;margin:0 auto;padding-block:20px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:18px}
+.gr{direction:ltr;unicode-bidi:isolate;font-family:var(--f-gr)}
+h1{margin:0;font-weight:800;font-size:clamp(28px,7vw,38px);line-height:1.1;text-wrap:balance}
+h1 .gr{display:block;color:var(--deep);font-weight:800}
+.sub{color:var(--muted);margin:4px 0 0;font-size:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.label{font-size:13px;font-weight:600;letter-spacing:.04em;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;font:600 15px var(--f-he);cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.chip:focus-visible,.opt:focus-visible,.btn:focus-visible,.tile:focus-visible,.icon:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.player{border:2px solid var(--line);border-radius:14px;padding:12px;background:var(--card);cursor:pointer;text-align:right;font-family:var(--f-he);color:var(--ink);display:flex;flex-direction:column;gap:2px}
+.player[aria-pressed="true"]{border-color:var(--sea);background:var(--sea-soft)}
+.player b{font-size:19px}
+.player span{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.btn{border:0;border-radius:14px;padding:15px 18px;font:800 18px var(--f-he);cursor:pointer;background:var(--sea);color:#fff;width:100%}
+.btn.dark{background:var(--ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:default}
+.lessons{display:flex;flex-direction:column;gap:10px}
+.les{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+.les .n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--sea-soft);color:var(--deep);font-size:15px}
+.les.hot .n{background:var(--deep);color:#fff}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;background:var(--sea);border-radius:3px}
+.les small{color:var(--muted);font-variant-numeric:tabular-nums}
+.toggle{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--muted)}
+/* quiz */
+.top{display:flex;align-items:center;gap:12px}
+.icon{border:0;background:transparent;font-size:22px;cursor:pointer;color:var(--muted);padding:4px;line-height:1}
+.prog{flex:1;height:10px;background:var(--line);border-radius:5px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--sea);transition:width .3s}
+.streak{font-weight:800;color:var(--gold);font-variant-numeric:tabular-nums;min-width:44px;text-align:left}
+.tag{font-size:13px;font-weight:600;color:var(--deep);background:var(--sea-soft);border-radius:999px;padding:3px 10px;align-self:flex-start}
+.ask{font-size:17px;color:var(--muted);margin:0}
+.prompt{display:flex;align-items:center;justify-content:center;gap:12px;min-height:110px;padding:18px 12px;text-align:center;flex-wrap:wrap}
+.prompt .big{font-size:clamp(28px,8vw,40px);font-weight:600;line-height:1.2}
+.prompt .he{font-size:clamp(24px,6.5vw,32px);font-weight:800}
+.prompt .emoji{font-size:64px}
+.speak{border:1.5px solid var(--line);background:var(--card);border-radius:50%;width:44px;height:44px;font-size:20px;cursor:pointer;flex:none}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opts.one{grid-template-columns:1fr}
+.opt{min-height:64px;border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--card);color:var(--ink);padding:10px 12px;font:600 18px var(--f-he);cursor:pointer;text-align:center}
+.opt.grk{font-family:var(--f-gr);font-size:19px}
+.opt:hover:not(:disabled){border-color:var(--sea)}
+.opt.ok{background:var(--good-soft);border-color:var(--good)}
+.opt.no{background:var(--bad-soft);border-color:var(--bad)}
+.opt:disabled{cursor:default}
+.slot{min-height:64px;border-bottom:2px dashed var(--line);display:flex;flex-wrap:wrap;gap:8px;padding:8px 0;direction:ltr;justify-content:flex-start}
+.bank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;direction:ltr}
+.tile{border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--card);padding:8px 14px;font:600 19px var(--f-gr);color:var(--ink);cursor:pointer}
+.tile.used{visibility:hidden}
+.fb{border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:6px}
+.fb.good{background:var(--good-soft)}
+.fb.bad{background:var(--bad-soft)}
+.fb h3{margin:0;font-size:19px}
+.fb.good h3{color:var(--good)} .fb.bad h3{color:var(--bad)}
+.fb .ans{font-size:21px;font-weight:600}
+.fb .tr{color:var(--muted);font-size:15px}
+.fb .note{font-size:15px}
+/* end */
+.score{font-size:64px;font-weight:800;text-align:center;line-height:1;font-variant-numeric:tabular-nums}
+.score small{font-size:24px;color:var(--muted)}
+.miss{display:flex;flex-direction:column;gap:8px}
+.miss div{display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding-bottom:8px}
+.miss .gr{font-size:19px;font-weight:600}
+.miss span{color:var(--muted);font-size:15px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@keyframes pop{0%{transform:scale(.97)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
+.pop{animation:pop .25s ease}
+
+.steps{display:flex;flex-direction:column;gap:10px}
+.step{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--card);padding:12px 14px;cursor:pointer;text-align:right;font-family:var(--f-he);color:var(--ink)}
+.step:hover{border-color:var(--sea)}
+.step:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
+.step .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--deep);color:#fff;font-size:16px}
+.step b{font-size:18px;display:block}
+.step span{font-size:14px;color:var(--muted)}
+.step small{color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
+.card-gr{font-size:clamp(30px,9vw,44px);font-weight:600;line-height:1.2;text-align:center}
+.card-tr{direction:ltr;text-align:center;color:var(--muted);font-size:17px;letter-spacing:.02em}
+.card-he{text-align:center;font-size:clamp(22px,6vw,28px);font-weight:800}
+.learn{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 0 8px}
+.count{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;text-align:center}
+.mic{border:0;border-radius:50%;width:84px;height:84px;font-size:36px;background:var(--sea);color:#fff;cursor:pointer;align-self:center;box-shadow:0 4px 0 var(--deep)}
+.mic.on{background:var(--bad);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.06)}}
+.heard{text-align:center;color:var(--muted);font-size:15px;min-height:22px;margin:0}
+.dual{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.les .two{display:flex;flex-direction:column;gap:3px}
+.les .two em{font-style:normal;font-size:12px;color:var(--muted)}
+</style>
+
+<div class="key" aria-hidden="true"></div>
+<main class="wrap" id="app" dir="rtl"></main>
+
+<script>
+/* ============ DATA ============
+   place: the word list Roni sent (2.12.2026)
+   verb + word: from the worksheet "Ρήματα σαν το «μένω» (Α1)" by Pantelis, 7.11.2026
+   t = pronunciation, stressed syllable in CAPS. m = what counts as a correct spoken answer (optional) */
+const SETS={place:"איפה זה? מקומות וכיוונים",verb:"פעלים כמו μένω",word:"מילים מדף הפעלים"};
+const SKEYS=Object.keys(SETS);
+const W=[
+ ["place","erch","έρχομαι","ER-cho-me","בא / באה"],
+ ["place","pou","Πού είναι;","PU I-ne?","איפה זה?"],
+ ["place","tach","το ταχυδρομείο","to ta-chi-dro-MI-o","הדואר (סניף דואר)"],
+ ["place","plat","η πλατεία","i pla-TI-a","הכיכר העירונית (פיאצה)"],
+ ["place","scho","το σχολείο","to scho-LI-o","בית הספר"],
+ ["place","lim","το λιμάνι","to li-MA-ni","הנמל"],
+ ["place","aer","το αεροδρόμιο","to a-e-ro-DRO-mi-o","שדה התעופה"],
+ ["place","nos","το νοσοκομείο","to no-so-ko-MI-o","בית החולים"],
+ ["place","ken","το κέντρο υγείας","to KEN-dro i-YI-as","מרכז בריאות / מרפאה"],
+ ["place","ven","το βενζινάδικο","to ven-zi-NA-di-ko","תחנת הדלק"],
+ ["place","kin","ο κινηματογράφος / το σινεμά","o ki-ni-ma-to-GRA-fos / to si-ne-MA","הקולנוע",["κινηματογραφοσ","σινεμα"]],
+ ["place","sta","η στάση","i STA-si","התחנה (של אוטובוס)"],
+ ["place","stat","ο σταθμός","o stath-MOS","התחנה (רכבת / מטרו / מרכזית)"],
+ ["place","kom","ο κόμβος","o KOM-vos","כיכר תנועה (מעגל)"],
+ ["place","kon","κοντά στον / στην / στο","kon-DA ston / stin / sto","קרוב ל־",["κοντα"]],
+ ["place","mak","μακριά από","ma-kri-A a-PO","רחוק מ־",["μακρια"]],
+ ["place","ari","αριστερά από","a-ri-ste-RA a-PO","משמאל ל־",["αριστερα"]],
+ ["place","dex","δεξιά από","dek-si-A a-PO","מימין ל־",["δεξια"]],
+ ["place","bro","μπροστά από","bro-STA a-PO","מלפני / מול",["μπροστα"]],
+
+ ["verb","men","μένω","ME-no","גר / גרה (גם: נשאר)"],
+ ["verb","dia","διαβάζω","di-a-VA-zo","קורא / קוראת"],
+ ["verb","gra","γράφω","GRA-fo","כותב / כותבת"],
+ ["verb","pez","παίζω","PE-zo","משחק / משחקת"],
+ ["verb","pin","πίνω","PI-no","שותה"],
+ ["verb","tre","τρέχω","TRE-cho","רץ / רצה"],
+ ["verb","fon","φωνάζω","fo-NA-zo","צועק / צועקת"],
+ ["verb","zog","ζωγραφίζω","zo-gra-FI-zo","מצייר / מציירת"],
+ ["verb","cho","χορεύω","cho-RE-vo","רוקד / רוקדת"],
+
+ ["word","viv","το βιβλίο","to vi-VLI-o","הספר"],
+ ["word","tet","το τετράδιο","to te-TRA-di-o","המחברת"],
+ ["word","bal","η μπάλα","i BA-la","הכדור"],
+ ["word","par","το πάρκο","to PAR-ko","הפארק"],
+ ["word","spi","το σπίτι","to SPI-ti","הבית"],
+ ["word","gram","το γράμμα","to GRA-ma","המכתב"],
+ ["word","yay","η γιαγιά","i ya-YA","הסבתא"],
+ ["word","avl","η αυλή","i a-VLI","החצר"],
+ ["word","chi","ο χυμός","o chi-MOS","המיץ"],
+ ["word","gal","το γάλα","to GA-la","החלב"],
+ ["word","sky","ο σκύλος","o SKI-los","הכלב"],
+ ["word","ped","τα παιδιά","ta pe-DIA","הילדים"],
+ ["word","fil","ο φίλος / η φίλη","o FI-los / i FI-li","החבר / החברה",["φιλοσ","φιλη"]],
+ ["word","oik","η οικογένεια","i i-ko-YE-ni-a","המשפחה"],
+ ["word","apo","το απόγευμα","to a-PO-yev-ma","אחר הצהריים"],
+ ["word","pin2","ο πίνακας","o PI-na-kas","הלוח (בכיתה)"],
+ ["word","gri","γρήγορα","GRI-go-ra","מהר"],
+ ["word","pol","πολύ","po-LI","הרבה / מאוד"],
+ ["word","ora","ωραία","o-RE-a","יפה (באופן יפה)"],
+ ["word","met","μετά","me-TA","אחר כך"]
+].map(([s,id,g,t,h,m])=>({s,id,g,t,h,m}));
+
+/* ============ STATE ============ */
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let S=store.get("gr-places",{player:"רוני",set:"all",auto:true,p:{"רוני":{xp:0,rounds:0,box:{}},"ניר":{xp:0,rounds:0,box:{}}}});
+const save=()=>store.set("gr-places",S);
+const me=()=>S.p[S.player];
+const lvl=(p,k)=>{const r=p.box[k];return r?r[0]:0};
+const pool=()=>W.filter(w=>S.set==="all"||w.s===S.set);
+
+/* ============ SYNC (same greek-sync server, path /words/<who>) ============ */
+const SYNC_URL="https://greek-sync.ronigreen.workers.dev";
+const PID={"רוני":"roni","ניר":"nir"};
+let syncState="off",pushTimer=null;
+function mergeP(a,b){a=a||{};b=b||{};const box={};const ba=a.box||{},bb=b.box||{};
+  for(const id of new Set([...Object.keys(ba),...Object.keys(bb)])){const ra=ba[id],rb=bb[id];box[id]=!Array.isArray(ra)?rb:!Array.isArray(rb)?ra:((rb[1]||0)>=(ra[1]||0)?rb:ra)}
+  return{xp:Math.max(a.xp||0,b.xp||0),rounds:Math.max(a.rounds||0,b.rounds||0),box}}
+function setSync(s){syncState=s;const e=document.getElementById("sync");if(e)e.replaceWith(syncLine())}
+async function pullAll(){
+  try{for(const name of Object.keys(PID)){const r=await fetch(SYNC_URL+"/words/"+PID[name]+"?t="+Date.now(),{cache:"no-store"});if(!r.ok)throw 0;const remote=await r.json();if(remote)S.p[name]=mergeP(S.p[name],remote)}
+    save();setSync("ok")}catch(e){setSync("err")}
+}
+function schedulePush(){clearTimeout(pushTimer);pushTimer=setTimeout(pushMe,1200)}
+async function pushMe(){
+  const name=S.player;
+  try{const r=await fetch(SYNC_URL+"/words/"+PID[name],{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(S.p[name])});
+    if(!r.ok)throw 0;const j=await r.json();if(j&&j.state){S.p[name]=mergeP(S.p[name],j.state);save()}setSync("ok")}catch(e){setSync("err")}
+}
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+
+/* ============ SPEECH OUT ============ */
+let elVoice=null;
+function loadVoice(){try{const vs=speechSynthesis.getVoices();elVoice=vs.find(v=>/^el/i.test(v.lang))||null}catch(e){}}
+try{loadVoice();speechSynthesis.onvoiceschanged=loadVoice}catch(e){}
+function say(txt){try{const u=new SpeechSynthesisUtterance(txt.replace(/\s*\/\s*/g,", "));u.lang="el-GR";if(elVoice)u.voice=elVoice;u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+
+/* ============ SPEECH IN (say mode) ============ */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
+const ART=new Set(["ο","η","το","τα","οι","τον","την","στον","στην","στο","απο"]);
+function norm(s){return s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/ς/g,"σ").replace(/[^α-ω ]+/g," ").split(/\s+/).filter(w=>w&&!ART.has(w)).join(" ")}
+function targets(w){if(w.m)return w.m.map(norm);return w.g.split("/").map(norm).filter(Boolean)}
+function heardOk(w,alts){const ts=targets(w);return alts.some(a=>{const n=norm(a);return ts.some(t=>t&&n.includes(t))})}
+
+/* ============ RENDER HELPERS ============ */
+const app=document.getElementById("app");
+const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!==null&&v!==undefined&&v!==false)e.setAttribute(k,v)}for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(String(c)))}return e};
+const gr=(t,cls="")=>el("span",{class:"gr "+cls,lang:"el"},t);
+const setName=()=>S.set==="all"?"כל המילים":SETS[S.set];
+
+function mastery(player,set,mode){const its=W.filter(w=>set==="all"||w.s===set);const p=S.p[player];return Math.round(its.reduce((s,w)=>s+lvl(p,mode+":"+w.id),0)/(its.length*4)*100)}
+function syncLine(){
+  const t=syncState==="ok"?"✓ ההתקדמות מסונכרנת בין הטלפונים":syncState==="err"?"אין חיבור לשרת כרגע. ההתקדמות נשמרת בטלפון ותסונכרן כשיחזור החיבור":"מתחבר לסנכרון…";
+  return el("p",{id:"sync",class:"sub",style:"font-size:14px;margin:0;color:"+(syncState==="ok"?"var(--good)":"var(--muted)")},t);
+}
+
+/* ============ HOME ============ */
+function home(){
+  round=null;
+  const n=pool().length;
+  const step=(num,title,sub,m,fn)=>el("button",{class:"step",onclick:fn},el("span",{class:"n"},num),el("div",{},el("b",{},title),el("span",{},sub)),m==null?el("small",{},n+" מילים"):el("small",{},m+"%"));
+  app.replaceChildren(
+    el("header",{},el("h1",{},gr("Πού είναι;"),"מקומות, כיוונים ופעלים"),el("p",{class:"sub"},"המשחק של רוני וניר: קודם מכירים את המילים, אחר כך מנחשים, ובסוף אומרים אותן בעצמכם.")),
+    el("section",{class:"panel"},el("div",{class:"label"},"מי משחק/ת?"),
+      el("div",{class:"players"},...Object.keys(S.p).map(name=>el("button",{class:"player","aria-pressed":String(S.player===name),onclick:()=>{S.player=name;save();home()}},el("b",{},name),el("span",{},S.p[name].xp+" נקודות · "+(S.p[name].rounds||0)+" סבבים")))),
+      syncLine()),
+    el("section",{class:"panel"},el("div",{class:"label"},"אילו מילים?"),
+      el("div",{class:"row"},
+        el("button",{class:"chip","aria-pressed":String(S.set==="all"),onclick:()=>{S.set="all";save();home()}},"הכל ("+W.length+")"),
+        ...SKEYS.map(k=>el("button",{class:"chip","aria-pressed":String(S.set===k),onclick:()=>{S.set=k;save();home()}},SETS[k].replace("μένω",""),k==="verb"?gr("μένω"):null))),
+      el("div",{class:"steps",id:"start"},
+        step(1,"להכיר את המילים","כרטיס אחרי כרטיס, עם הגייה ושמע",null,()=>learn(0)),
+        step(2,"לנחש מה זה","רואים יוונית ובוחרים מתוך 4",mastery(S.player,S.set,"g"),()=>startRound("g")),
+        step(3,"להגיד ביוונית","רואים עברית ואומרים בקול"+(SR?" למיקרופון":""),mastery(S.player,S.set,"s"),()=>startRound("s"))),
+      el("label",{class:"toggle"},el("input",{type:"checkbox",checked:S.auto?"":null,onchange:e=>{S.auto=e.target.checked;save()}}),"להשמיע אוטומטית את היוונית")),
+    el("section",{class:"panel"},el("div",{class:"label"},"ההתקדמות של "+S.player+" (ניחוש · אמירה)"),
+      el("div",{class:"lessons"},...SKEYS.map((k,i)=>el("div",{class:"les hot"},el("span",{class:"n"},i+1),
+        el("div",{class:"two"},el("div",{},SETS[k].replace("μένω",""),k==="verb"?gr("μένω"):null),
+          el("div",{class:"bar"},el("i",{style:"width:"+mastery(S.player,k,"g")+"%"})),
+          el("div",{class:"bar"},el("i",{style:"width:"+mastery(S.player,k,"s")+"%;background:var(--deep)"}))),
+        el("small",{},mastery(S.player,k,"g")+"% · "+mastery(S.player,k,"s")+"%")))))
+  );
+}
+
+/* ============ 1. LEARN ============ */
+function learn(i){
+  const list=pool();i=Math.max(0,Math.min(i,list.length-1));const w=list[i];
+  const last=i===list.length-1;
+  app.replaceChildren(
+    el("div",{class:"top"},el("button",{class:"icon","aria-label":"חזרה למסך הבית",onclick:home},"✕"),el("div",{class:"prog"},el("i",{style:"width:"+Math.round((i+1)/list.length*100)+"%"})),el("div",{class:"streak"})),
+    el("section",{class:"panel pop"},
+      el("span",{class:"tag"},SETS[w.s].replace("μένω","μένω")),
+      el("div",{class:"learn"},
+        gr(w.g,"card-gr"),
+        el("div",{class:"card-tr"},w.t),
+        el("button",{class:"speak","aria-label":"השמעה",onclick:()=>say(w.g)},"🔊"),
+        el("div",{class:"card-he"},w.h)),
+      el("div",{class:"count"},(i+1)+" מתוך "+list.length),
+      el("div",{class:"dual"},
+        el("button",{class:"btn ghost",disabled:i===0?"":null,onclick:()=>learn(i-1)},"→ הקודמת"),
+        last?el("button",{class:"btn",id:"next",onclick:()=>startRound("g")},"לניחוש ←"):el("button",{class:"btn",id:"next",onclick:()=>learn(i+1)},"הבאה ←")))
+  );
+  if(S.auto)setTimeout(()=>say(w.g),150);
+}
+
+/* ============ 2+3. ROUNDS ============ */
+let round=null;
+function chooseRound(mode,n){
+  const ps=pool();const out=[];const used=new Set();
+  while(out.length<Math.min(n,ps.length)){
+    const ws=ps.map(w=>used.has(w.id)?0:5-lvl(me(),mode+":"+w.id));const tot=ws.reduce((a,b)=>a+b,0);
+    let r=Math.random()*tot,i=0;for(;i<ws.length;i++){r-=ws[i];if(r<=0&&ws[i]>0)break}
+    i=Math.min(i,ps.length-1);if(used.has(ps[i].id))continue;used.add(ps[i].id);out.push(ps[i]);
+  }
+  return shuffle(out);
+}
+function distract(w,n){
+  const same=shuffle(W.filter(x=>x.id!==w.id&&x.s===w.s)),any=shuffle(W.filter(x=>x.id!==w.id));
+  const res=[],seen=new Set([w.h]);
+  for(const x of [...same,...any]){if(res.length>=n)break;if(!seen.has(x.h)){seen.add(x.h);res.push(x.h)}}
+  return res;
+}
+function startRound(mode){
+  const items=chooseRound(mode,10);
+  round={mode,qs:items,i:0,first:items.length,correct:0,streak:0,missed:[],retried:new Set()};
+  showQ();
+}
+function topBar(){
+  const pct=Math.round(round.i/round.qs.length*100);
+  return el("div",{class:"top"},el("button",{class:"icon","aria-label":"חזרה למסך הבית",onclick:home},"✕"),el("div",{class:"prog"},el("i",{style:"width:"+pct+"%"})),el("div",{class:"streak",title:"רצף תשובות נכונות"},round.streak?"🔥"+round.streak:""));
+}
+function showQ(){
+  const w=round.qs[round.i];
+  const card=el("section",{class:"panel pop"});
+  if(round.mode==="g"){
+    card.append(el("span",{class:"tag"},"שלב 2 · לנחש מה זה"),el("p",{class:"ask"},"מה זה אומר?"),
+      el("div",{class:"prompt"},gr(w.g,"big"),el("button",{class:"speak","aria-label":"השמעה",onclick:()=>say(w.g)},"🔊")));
+    const opts=el("div",{class:"opts"});
+    shuffle([w.h,...distract(w,3)]).forEach((o,k)=>{const b=el("button",{class:"opt","data-k":k+1,onclick:()=>{
+      if(opts.dataset.done)return;opts.dataset.done="1";const ok=o===w.h;
+      [...opts.children].forEach(x=>{x.disabled=true;if(x.textContent===w.h)x.classList.add("ok")});if(!ok)b.classList.add("no");
+      score(ok,w);feedback(ok,w)}},o);opts.append(b)});
+    card.append(opts);
+    app.replaceChildren(topBar(),card,el("div"));
+    if(S.auto)setTimeout(()=>say(w.g),150);
+  }else{
+    const heard=el("p",{class:"heard"});
+    const reveal=el("button",{class:"btn ghost",onclick:()=>selfCheck(w)},"להציג את התשובה");
+    card.append(el("span",{class:"tag"},"שלב 3 · להגיד ביוונית"),el("p",{class:"ask"},"איך אומרים ביוונית?"),
+      el("div",{class:"prompt"},el("span",{class:"he"},w.h)));
+    if(SR){
+      const mic=el("button",{class:"mic","aria-label":"להגיד בקול",onclick:()=>listen(w,mic,heard)},"🎤");
+      card.append(mic,heard,el("p",{class:"sub",style:"text-align:center;font-size:14px;margin:0"},"לוחצים על המיקרופון ואומרים את המילה ביוונית"));
+    }else{
+      card.append(el("p",{class:"sub",style:"text-align:center"},"אמרו את המילה בקול, ואז בדקו את עצמכם"));
+    }
+    card.append(reveal);
+    app.replaceChildren(topBar(),card,el("div"));
+  }
+}
+let rec=null;
+function listen(w,mic,heard){
+  if(rec){try{rec.stop()}catch(e){}return}
+  try{speechSynthesis.cancel()}catch(e){}
+  rec=new SR();rec.lang="el-GR";rec.interimResults=false;rec.maxAlternatives=5;
+  mic.classList.add("on");heard.textContent="מקשיב/ה…";
+  let got=false;
+  rec.onresult=e=>{got=true;const alts=[...e.results[0]].map(r=>r.transcript);
+    if(heardOk(w,alts)){score(true,w);feedback(true,w,alts[0])}
+    else{heard.replaceChildren("שמעתי: ",gr(alts[0]||"…")," · לא בדיוק. נסו שוב או הציגו תשובה")}};
+  rec.onerror=e=>{heard.textContent=e.error==="not-allowed"||e.error==="service-not-allowed"?"אין גישה למיקרופון. אפשר לבדוק את עצמכם עם הכפתור למטה":"לא שמעתי. נסו שוב"};
+  rec.onend=()=>{mic.classList.remove("on");rec=null;if(!got&&heard.textContent==="מקשיב/ה…")heard.textContent="לא שמעתי. נסו שוב"};
+  try{rec.start()}catch(e){mic.classList.remove("on");rec=null}
+}
+function selfCheck(w){
+  if(rec){try{rec.abort()}catch(e){}}
+  const fb=el("div",{class:"fb pop",style:"background:var(--sea-soft)"},
+    el("div",{class:"ans"},gr(w.g)),el("div",{class:"tr"},"הגייה: ",el("span",{dir:"ltr"},w.t)),
+    el("div",{class:"row"},el("button",{class:"btn ghost",style:"width:auto",onclick:()=>say(w.g)},"🔊 השמעה")),
+    el("div",{class:"label"},"ידעת?"),
+    el("div",{class:"dual"},el("button",{class:"btn",style:"background:var(--good)",onclick:()=>{score(true,w);next()}},"✓ ידעתי"),el("button",{class:"btn",style:"background:var(--bad)",onclick:()=>{score(false,w);next()}},"✗ עוד לא")));
+  const card=app.children[1];[...card.querySelectorAll("button")].forEach(b=>b.disabled=true);
+  app.lastChild.replaceWith(fb);
+  if(S.auto)say(w.g);
+  fb.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function feedback(ok,w,heardTxt){
+  const card=app.children[1];if(round.mode==="s")[...card.querySelectorAll("button")].forEach(b=>b.disabled=true);
+  const fb=el("div",{class:"fb "+(ok?"good":"bad")+" pop"},
+    el("h3",{},...(ok?(([g,h])=>[gr(g)," ",h])(pick([["Μπράβο!","כל הכבוד"],["Τέλεια!","מושלם"],["Σωστά!","נכון"]])):["לא נורא, הנה התשובה:"])),
+    el("div",{class:"ans"},gr(w.g)),
+    el("div",{class:"tr"},"הגייה: ",el("span",{dir:"ltr"},w.t)),
+    el("div",{},w.h),
+    heardTxt?el("div",{class:"tr"},"שמעתי: ",gr(heardTxt)):null,
+    el("div",{class:"row"},el("button",{class:"btn ghost",style:"width:auto",onclick:()=>say(w.g)},"🔊 השמעה"),
+      el("button",{class:"btn",id:"next",style:"flex:1;width:auto",onclick:next},"המשך")));
+  app.lastChild.replaceWith(fb);
+  if(S.auto&&round.mode==="g"&&!ok)say(w.g);
+  document.getElementById("next").focus({preventScroll:true});
+  fb.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function score(ok,w){
+  const isRetry=round.retried.has(w.id);const k=round.mode+":"+w.id;const p=me();
+  if(ok){round.streak++;p.xp+=10+Math.min(round.streak,5)*2;if(!isRetry)round.correct++}
+  else{round.streak=0;if(!isRetry){round.missed.push(w);round.retried.add(w.id);round.qs.push(w)}}
+  p.box[k]=[ok?Math.min(4,lvl(p,k)+1):0,Date.now()];save();schedulePush();
+  const s=document.querySelector(".streak");if(s)s.textContent=round.streak?"🔥"+round.streak:"";
+}
+function next(){round.i++;if(round.i>=round.qs.length)end();else showQ()}
+function end(){
+  const c=round.correct,n=round.first,mode=round.mode;
+  me().rounds=(me().rounds||0)+1;save();schedulePush();
+  const [mg,mh]=c===n?["Τέλεια!","סבב מושלם"]:c>=n*.75?["Πολύ καλά!","מעולה"]:c>=n/2?["Καλά!","ממשיכים להתאמן"]:["Σιγά σιγά","לאט לאט, זה בא"];
+  app.replaceChildren(
+    el("section",{class:"panel pop"},el("div",{class:"score"},c,el("small",{}," / "+n)),el("p",{style:"text-align:center;margin:0;font-size:20px;font-weight:800"},gr(mg)," ",mh),el("p",{class:"sub",style:"text-align:center"},S.player+" · "+me().xp+" נקודות בסך הכל")),
+    round.missed.length?el("section",{class:"panel"},el("div",{class:"label"},"לחזור על אלה"),el("div",{class:"miss"},...round.missed.map(w=>el("div",{},gr(w.g),el("span",{dir:"ltr",style:"text-align:right"},w.t),el("span",{},w.h))))):null,
+    el("button",{class:"btn",onclick:()=>startRound(mode)},"עוד סבב"),
+    mode==="g"?el("button",{class:"btn dark",onclick:()=>startRound("s")},"לשלב 3: להגיד ביוונית"):null,
+    el("button",{class:"btn ghost",onclick:home},"למסך הבית"));
+}
+
+document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"){const n=document.getElementById("next");if(n){e.preventDefault();n.click()}}
+  if(/^[1-4]$/.test(e.key)){const b=document.querySelector('.opt[data-k="'+e.key+'"]:not(:disabled)');if(b)b.click()}
+});
+home();
+pullAll().then(()=>{if(document.getElementById("start"))home()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&document.getElementById("start"))pullAll().then(()=>{if(document.getElementById("start"))home()})});
+</script>
+</body></html>
