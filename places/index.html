@@ -154,6 +154,7 @@ const W=[
  ["place","ari","αριστερά από","a-ri-ste-RA a-PO","משמאל ל־",["αριστερα"]],
  ["place","dex","δεξιά από","dek-si-A a-PO","מימין ל־",["δεξια"]],
  ["place","bro","μπροστά από","bro-STA a-PO","מלפני / מול",["μπροστα"]],
+ ["place","pis","πίσω από","PI-so a-PO","מאחורי",["πισω"]],
 
  ["verb","men","μένω","ME-no","גר / גרה (גם: נשאר)"],
  ["verb","dia","διαβάζω","di-a-VA-zo","קורא / קוראת"],
@@ -193,7 +194,11 @@ let S=store.get("gr-places",{player:"רוני",set:"all",auto:true,p:{"רוני"
 const save=()=>store.set("gr-places",S);
 const me=()=>S.p[S.player];
 const lvl=(p,k)=>{const r=p.box[k];return r?r[0]:0};
-const pool=()=>W.filter(w=>S.set==="all"||w.s===S.set);
+const gone=w=>lvl(me(),"x:"+w.id)===1;
+const pool=()=>W.filter(w=>(S.set==="all"||w.s===S.set)&&!gone(w));
+function delWord(w,after){const p=me();p.box["x:"+w.id]=[1,Date.now()];save();schedulePush();after&&after()}
+function restoreWord(w){const p=me();p.box["x:"+w.id]=[0,Date.now()];save();schedulePush();home()}
+
 
 /* ============ SYNC (same greek-sync server, path /words/<who>) ============ */
 const SYNC_URL="https://greek-sync.ronigreen.workers.dev";
@@ -235,7 +240,7 @@ const el=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[
 const gr=(t,cls="")=>el("span",{class:"gr "+cls,lang:"el"},t);
 const setName=()=>S.set==="all"?"כל המילים":SETS[S.set];
 
-function mastery(player,set,mode){const its=W.filter(w=>set==="all"||w.s===set);const p=S.p[player];return Math.round(its.reduce((s,w)=>s+lvl(p,mode+":"+w.id),0)/(its.length*4)*100)}
+function mastery(player,set,mode){const p=S.p[player];const its=W.filter(w=>(set==="all"||w.s===set)&&lvl(p,"x:"+w.id)!==1);if(!its.length)return 0;return Math.round(its.reduce((s,w)=>s+lvl(p,mode+":"+w.id),0)/(its.length*4)*100)}
 function syncLine(){
   const t=syncState==="ok"?"✓ ההתקדמות מסונכרנת בין הטלפונים":syncState==="err"?"אין חיבור לשרת כרגע. ההתקדמות נשמרת בטלפון ותסונכרן כשיחזור החיבור":"מתחבר לסנכרון…";
   return el("p",{id:"sync",class:"sub",style:"font-size:14px;margin:0;color:"+(syncState==="ok"?"var(--good)":"var(--muted)")},t);
@@ -244,7 +249,7 @@ function syncLine(){
 /* ============ HOME ============ */
 function home(){
   round=null;
-  const n=pool().length;
+  const n=pool().length;if(!n&&S.set!=="all"){S.set="all";save();return home()}
   const step=(num,title,sub,m,fn)=>el("button",{class:"step",onclick:fn},el("span",{class:"n"},num),el("div",{},el("b",{},title),el("span",{},sub)),m==null?el("small",{},n+" מילים"):el("small",{},m+"%"));
   app.replaceChildren(
     el("header",{},el("h1",{},gr("Πού είναι;"),"מקומות, כיוונים ופעלים"),el("p",{class:"sub"},"המשחק של רוני וניר: קודם מכירים את המילים, אחר כך מנחשים, ובסוף אומרים אותן בעצמכם.")),
@@ -253,7 +258,7 @@ function home(){
       syncLine()),
     el("section",{class:"panel"},el("div",{class:"label"},"אילו מילים?"),
       el("div",{class:"row"},
-        el("button",{class:"chip","aria-pressed":String(S.set==="all"),onclick:()=>{S.set="all";save();home()}},"הכל ("+W.length+")"),
+        el("button",{class:"chip","aria-pressed":String(S.set==="all"),onclick:()=>{S.set="all";save();home()}},"הכל ("+W.filter(w=>!gone(w)).length+")"),
         ...SKEYS.map(k=>el("button",{class:"chip","aria-pressed":String(S.set===k),onclick:()=>{S.set=k;save();home()}},SETS[k].replace("μένω",""),k==="verb"?gr("μένω"):null))),
       el("div",{class:"steps",id:"start"},
         step(1,"להכיר את המילים","כרטיס אחרי כרטיס, עם הגייה ושמע",null,()=>learn(0)),
@@ -265,13 +270,15 @@ function home(){
         el("div",{class:"two"},el("div",{},SETS[k].replace("μένω",""),k==="verb"?gr("μένω"):null),
           el("div",{class:"bar"},el("i",{style:"width:"+mastery(S.player,k,"g")+"%"})),
           el("div",{class:"bar"},el("i",{style:"width:"+mastery(S.player,k,"s")+"%;background:var(--deep)"}))),
-        el("small",{},mastery(S.player,k,"g")+"% · "+mastery(S.player,k,"s")+"%")))))
+        el("small",{},mastery(S.player,k,"g")+"% · "+mastery(S.player,k,"s")+"%"))))),
+    W.some(gone)?el("details",{class:"panel"},el("summary",{class:"label",style:"cursor:pointer"},"מילים שמחקת ("+W.filter(gone).length+")"),
+      el("div",{class:"miss"},...W.filter(gone).map(w=>el("div",{style:"flex-direction:row;align-items:center;justify-content:space-between;gap:8px"},el("span",{},gr(w.g)," · ",w.h),el("button",{class:"chip",onclick:()=>restoreWord(w)},"להחזיר"))))):null
   );
 }
 
 /* ============ 1. LEARN ============ */
 function learn(i){
-  const list=pool();i=Math.max(0,Math.min(i,list.length-1));const w=list[i];
+  const list=pool();if(!list.length)return home();i=Math.max(0,Math.min(i,list.length-1));const w=list[i];
   const last=i===list.length-1;
   app.replaceChildren(
     el("div",{class:"top"},el("button",{class:"icon","aria-label":"חזרה למסך הבית",onclick:home},"✕"),el("div",{class:"prog"},el("i",{style:"width:"+Math.round((i+1)/list.length*100)+"%"})),el("div",{class:"streak"})),
@@ -283,6 +290,7 @@ function learn(i){
         el("button",{class:"speak","aria-label":"השמעה",onclick:()=>say(w.g)},"🔊"),
         el("div",{class:"card-he"},w.h)),
       el("div",{class:"count"},(i+1)+" מתוך "+list.length),
+      el("button",{class:"btn ghost",style:"font-size:15px;padding:10px;color:var(--bad)",onclick:()=>{if(confirm("למחוק את "+w.g+" מהמשחק? (אפשר להחזיר אחר כך במסך הבית)"))delWord(w,()=>learn(i))}},"🗑 מחק את המילה מהמשחק"),
       el("div",{class:"dual"},
         el("button",{class:"btn ghost",disabled:i===0?"":null,onclick:()=>learn(i-1)},"→ הקודמת"),
         last?el("button",{class:"btn",id:"next",onclick:()=>startRound("g")},"לניחוש ←"):el("button",{class:"btn",id:"next",onclick:()=>learn(i+1)},"הבאה ←")))
@@ -365,7 +373,8 @@ function selfCheck(w){
     el("div",{class:"ans"},gr(w.g)),el("div",{class:"tr"},"הגייה: ",el("span",{dir:"ltr"},w.t)),
     el("div",{class:"row"},el("button",{class:"btn ghost",style:"width:auto",onclick:()=>say(w.g)},"🔊 השמעה")),
     el("div",{class:"label"},"ידעת?"),
-    el("div",{class:"dual"},el("button",{class:"btn",style:"background:var(--good)",onclick:()=>{score(true,w);next()}},"✓ ידעתי"),el("button",{class:"btn",style:"background:var(--bad)",onclick:()=>{score(false,w);next()}},"✗ עוד לא")));
+    el("div",{class:"dual"},el("button",{class:"btn",style:"background:var(--good)",onclick:()=>{score(true,w);next()}},"✓ ידעתי"),el("button",{class:"btn",style:"background:var(--bad)",onclick:()=>{score(false,w);next()}},"✗ עוד לא")),
+    delBtn(w));
   const card=app.children[1];[...card.querySelectorAll("button")].forEach(b=>b.disabled=true);
   app.lastChild.replaceWith(fb);
   if(S.auto)say(w.g);
@@ -380,12 +389,15 @@ function feedback(ok,w,heardTxt){
     el("div",{},w.h),
     heardTxt?el("div",{class:"tr"},"שמעתי: ",gr(heardTxt)):null,
     el("div",{class:"row"},el("button",{class:"btn ghost",style:"width:auto",onclick:()=>say(w.g)},"🔊 השמעה"),
-      el("button",{class:"btn",id:"next",style:"flex:1;width:auto",onclick:next},"המשך")));
+      el("button",{class:"btn",id:"next",style:"flex:1;width:auto",onclick:next},"המשך")),
+    delBtn(w));
   app.lastChild.replaceWith(fb);
   if(S.auto&&round.mode==="g"&&!ok)say(w.g);
   document.getElementById("next").focus({preventScroll:true});
   fb.scrollIntoView({behavior:"smooth",block:"nearest"});
 }
+function delBtn(w){return el("button",{class:"btn ghost",style:"font-size:14px;padding:8px;color:var(--bad);border:0",onclick:()=>{if(!confirm("למחוק את "+w.g+" מהמשחק? (אפשר להחזיר אחר כך במסך הבית)"))return;delWord(w);
+  round.qs=round.qs.filter((x,j)=>j<=round.i||x.id!==w.id);round.missed=round.missed.filter(x=>x.id!==w.id);next()}},"🗑 מחק את המילה מהמשחק")}
 function score(ok,w){
   const isRetry=round.retried.has(w.id);const k=round.mode+":"+w.id;const p=me();
   if(ok){round.streak++;p.xp+=10+Math.min(round.streak,5)*2;if(!isRetry)round.correct++}
