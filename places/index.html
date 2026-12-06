@@ -121,6 +121,14 @@ h1 .gr{display:block;color:var(--deep);font-weight:800}
 .heard{text-align:center;color:var(--muted);font-size:15px;min-height:22px;margin:0}
 .dual{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .les .two{display:flex;flex-direction:column;gap:3px}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.match .col{display:flex;flex-direction:column;gap:10px}
+.mt{min-height:64px;border:2px solid var(--line);border-bottom-width:4px;border-radius:14px;background:var(--card);color:var(--ink);padding:8px 10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.mt .gr{font-size:19px;font-weight:600}
+.mt small{font:600 13px var(--f-he);color:var(--good)}
+.mt.sel{border-color:var(--sea);background:var(--sea-soft)}
+.mt.ok{border-color:var(--good);background:var(--good-soft);cursor:default}
+.mt.no{border-color:var(--bad);background:var(--bad-soft)}
 .les .two em{font-style:normal;font-size:12px;color:var(--muted)}
 </style>
 
@@ -155,6 +163,10 @@ const W=[
  ["place","dex","δεξιά από","dek-si-A a-PO","מימין ל־",["δεξια"]],
  ["place","bro","μπροστά από","bro-STA a-PO","מלפני / מול",["μπροστα"]],
  ["place","pis","πίσω από","PI-so a-PO","מאחורי",["πισω"]],
+ ["place","pan","πάνω από","PA-no a-PO","מעל ל־",["πανω"]],
+ ["place","kat","κάτω από","KA-to a-PO","מתחת ל־",["κατω"]],
+ ["place","mes","μέσα σε","ME-sa se","בתוך",["μεσα"]],
+ ["place","exo","έξω από","EK-so a-PO","מחוץ ל־",["εξω"]],
 
  ["verb","men","μένω","ME-no","גר / גרה (גם: נשאר)"],
  ["verb","dia","διαβάζω","di-a-VA-zo","קורא / קוראת"],
@@ -165,6 +177,7 @@ const W=[
  ["verb","fon","φωνάζω","fo-NA-zo","צועק / צועקת"],
  ["verb","zog","ζωγραφίζω","zo-gra-FI-zo","מצייר / מציירת"],
  ["verb","cho","χορεύω","cho-RE-vo","רוקד / רוקדת"],
+ ["verb","fev","φεύγω","FEV-gho","עוזב / עוזבת (יוצא, הולך)"],
 
  ["word","viv","το βιβλίο","to vi-VLI-o","הספר"],
  ["word","tet","το τετράδιο","to te-TRA-di-o","המחברת"],
@@ -185,8 +198,13 @@ const W=[
  ["word","gri","γρήγορα","GRI-go-ra","מהר"],
  ["word","pol","πολύ","po-LI","הרבה / מאוד"],
  ["word","ora","ωραία","o-RE-a","יפה (באופן יפה)"],
- ["word","met","μετά","me-TA","אחר כך"]
+ ["word","met","μετά","me-TA","אחר כך"],
+ ["word","sig","σιγά","si-GHA","לאט (גם: בשקט)"],
+ ["word","lig","λίγο","LI-gho","קצת / מעט"]
 ].map(([s,id,g,t,h,m])=>({s,id,g,t,h,m}));
+
+/* opposites: each pair matched in step 4 */
+const OPP=[["ari","dex"],["bro","pis"],["kon","mak"],["pan","kat"],["mes","exo"],["erch","fev"],["gri","sig"],["pol","lig"]];
 
 /* ============ STATE ============ */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -263,7 +281,8 @@ function home(){
       el("div",{class:"steps",id:"start"},
         step(1,"להכיר את המילים","כרטיס אחרי כרטיס, עם הגייה ושמע",null,()=>learn(0)),
         step(2,"לנחש מה זה","רואים יוונית ובוחרים מתוך 4",mastery(S.player,S.set,"g"),()=>startRound("g")),
-        step(3,"להגיד ביוונית","רואים עברית ואומרים בקול"+(SR?" למיקרופון":""),mastery(S.player,S.set,"s"),()=>startRound("s"))),
+        step(3,"להגיד ביוונית","רואים עברית ואומרים בקול"+(SR?" למיקרופון":""),mastery(S.player,S.set,"s"),()=>startRound("s")),
+        step(4,"הפכים","מתאימים כל מילה להפך שלה: ימין ושמאל, לפני ומאחורי",oppMastery(),()=>oppRound())),
       el("label",{class:"toggle"},el("input",{type:"checkbox",checked:S.auto?"":null,onchange:e=>{S.auto=e.target.checked;save()}}),"להשמיע אוטומטית את היוונית")),
     el("section",{class:"panel"},el("div",{class:"label"},"ההתקדמות של "+S.player+" (ניחוש · אמירה)"),
       el("div",{class:"lessons"},...SKEYS.map((k,i)=>el("div",{class:"les hot"},el("span",{class:"n"},i+1),
@@ -296,6 +315,55 @@ function learn(i){
         last?el("button",{class:"btn",id:"next",onclick:()=>startRound("g")},"לניחוש ←"):el("button",{class:"btn",id:"next",onclick:()=>learn(i+1)},"הבאה ←")))
   );
   if(S.auto)setTimeout(()=>say(w.g),150);
+}
+
+/* ============ 4. OPPOSITES ============ */
+const byId=id=>W.find(w=>w.id===id);
+const oppAvail=()=>OPP.filter(([a,b])=>!gone(byId(a))&&!gone(byId(b)));
+function oppMastery(){const ps=oppAvail();if(!ps.length)return 0;return Math.round(ps.reduce((s,pr)=>s+lvl(me(),"o:"+pr[0]),0)/(ps.length*4)*100)}
+function oppRound(){
+  const ps=oppAvail();if(ps.length<2){alert("צריך לפחות שני זוגות הפכים שלא נמחקו");return}
+  const pairs=shuffle(ps).sort((x,y)=>lvl(me(),"o:"+x[0])-lvl(me(),"o:"+y[0])).slice(0,5).map(pr=>Math.random()<.5?pr:[pr[1],pr[0]]);
+  round={mode:"o",pairs,key:{},left:0,miss:new Set(),sel:null,streak:0};
+  pairs.forEach(([a,b])=>{const k=OPP.find(pr=>pr.includes(a))[0];round.key[a]=k;round.key[b]=k});
+  round.left=pairs.length;
+  const tile=(id,side)=>{const w=byId(id);const b=el("button",{class:"mt","data-id":id,"data-side":side,onclick:()=>pickTile(b)},gr(w.g),el("small",{hidden:""},w.h));return b};
+  app.replaceChildren(
+    el("div",{class:"top"},el("button",{class:"icon","aria-label":"חזרה למסך הבית",onclick:home},"✕"),el("div",{class:"prog"},el("i",{id:"oprog",style:"width:0%"})),el("div",{class:"streak"})),
+    el("section",{class:"panel pop"},el("span",{class:"tag"},"שלב 4 · הפכים"),el("p",{class:"ask"},"לוחצים על מילה ואז על ההפך שלה בטור השני"),
+      el("div",{class:"match"},el("div",{class:"col"},...pairs.map(p=>tile(p[0],"a"))),el("div",{class:"col"},...shuffle(pairs).map(p=>tile(p[1],"b"))))),
+    el("div",{id:"ofb"}));
+}
+function pickTile(b){
+  if(b.classList.contains("ok"))return;
+  const w=byId(b.dataset.id);say(w.g);
+  const prev=round.sel;
+  if(!prev||prev.dataset.side===b.dataset.side){if(prev)prev.classList.remove("sel");b.classList.add("sel");round.sel=b;return}
+  round.sel=null;prev.classList.remove("sel");
+  const k=round.key[b.dataset.id],p=me();
+  if(round.key[prev.dataset.id]===k){
+    [prev,b].forEach(x=>{x.classList.add("ok");x.querySelector("small").hidden=false});
+    const clean=!round.miss.has(k);p.box["o:"+k]=[clean?Math.min(4,lvl(p,"o:"+k)+1):0,Date.now()];
+    if(clean){round.streak++;p.xp+=10+Math.min(round.streak,5)*2}
+    round.left--;save();schedulePush();
+    document.getElementById("oprog").style.width=Math.round((round.pairs.length-round.left)/round.pairs.length*100)+"%";
+    const s=document.querySelector(".streak");if(s)s.textContent=round.streak?"🔥"+round.streak:"";
+    if(!round.left)setTimeout(oppEnd,600);
+  }else{
+    round.miss.add(round.key[prev.dataset.id]);round.miss.add(k);round.streak=0;
+    const s=document.querySelector(".streak");if(s)s.textContent="";
+    [prev,b].forEach(x=>{x.classList.add("no");setTimeout(()=>x.classList.remove("no"),600)});
+  }
+}
+function oppEnd(){
+  const n=round.pairs.length,c=round.pairs.filter(([a])=>!round.miss.has(round.key[a])).length;
+  me().rounds=(me().rounds||0)+1;save();schedulePush();
+  const [mg,mh]=c===n?["Τέλεια!","בלי אף טעות"]:c>=n*.6?["Πολύ καλά!","מעולה"]:["Σιγά σιγά","לאט לאט, זה בא"];
+  app.replaceChildren(
+    el("section",{class:"panel pop"},el("div",{class:"score"},c,el("small",{}," / "+n)),el("p",{style:"text-align:center;margin:0;font-size:20px;font-weight:800"},gr(mg)," ",mh),el("p",{class:"sub",style:"text-align:center"},S.player+" · "+me().xp+" נקודות בסך הכל")),
+    el("section",{class:"panel"},el("div",{class:"label"},"הזוגות"),el("div",{class:"miss"},...round.pairs.map(([a,b])=>{const x=byId(a),y=byId(b);return el("div",{},el("span",{},gr(x.g)," ↔ ",gr(y.g)),el("span",{},x.h+" ↔ "+y.h))}))),
+    el("button",{class:"btn",onclick:oppRound},"עוד סבב הפכים"),
+    el("button",{class:"btn ghost",onclick:home},"למסך הבית"));
 }
 
 /* ============ 2+3. ROUNDS ============ */
