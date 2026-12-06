@@ -163,10 +163,6 @@ const W=[
  ["place","dex","δεξιά από","dek-si-A a-PO","מימין ל־",["δεξια"]],
  ["place","bro","μπροστά από","bro-STA a-PO","מלפני / מול",["μπροστα"]],
  ["place","pis","πίσω από","PI-so a-PO","מאחורי",["πισω"]],
- ["place","pan","πάνω από","PA-no a-PO","מעל ל־",["πανω"]],
- ["place","kat","κάτω από","KA-to a-PO","מתחת ל־",["κατω"]],
- ["place","mes","μέσα σε","ME-sa se","בתוך",["μεσα"]],
- ["place","exo","έξω από","EK-so a-PO","מחוץ ל־",["εξω"]],
 
  ["verb","men","μένω","ME-no","גר / גרה (גם: נשאר)"],
  ["verb","dia","διαβάζω","di-a-VA-zo","קורא / קוראת"],
@@ -177,7 +173,6 @@ const W=[
  ["verb","fon","φωνάζω","fo-NA-zo","צועק / צועקת"],
  ["verb","zog","ζωγραφίζω","zo-gra-FI-zo","מצייר / מציירת"],
  ["verb","cho","χορεύω","cho-RE-vo","רוקד / רוקדת"],
- ["verb","fev","φεύγω","FEV-gho","עוזב / עוזבת (יוצא, הולך)"],
 
  ["word","viv","το βιβλίο","to vi-VLI-o","הספר"],
  ["word","tet","το τετράδιο","to te-TRA-di-o","המחברת"],
@@ -198,13 +193,11 @@ const W=[
  ["word","gri","γρήγορα","GRI-go-ra","מהר"],
  ["word","pol","πολύ","po-LI","הרבה / מאוד"],
  ["word","ora","ωραία","o-RE-a","יפה (באופן יפה)"],
- ["word","met","μετά","me-TA","אחר כך"],
- ["word","sig","σιγά","si-GHA","לאט (גם: בשקט)"],
- ["word","lig","λίγο","LI-gho","קצת / מעט"]
+ ["word","met","μετά","me-TA","אחר כך"]
 ].map(([s,id,g,t,h,m])=>({s,id,g,t,h,m}));
 
 /* opposites: each pair matched in step 4 */
-const OPP=[["ari","dex"],["bro","pis"],["kon","mak"],["pan","kat"],["mes","exo"],["erch","fev"],["gri","sig"],["pol","lig"]];
+const OPP=[["ari","dex"],["bro","pis"],["kon","mak"]];
 
 /* ============ STATE ============ */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -282,7 +275,7 @@ function home(){
         step(1,"להכיר את המילים","כרטיס אחרי כרטיס, עם הגייה ושמע",null,()=>learn(0)),
         step(2,"לנחש מה זה","רואים יוונית ובוחרים מתוך 4",mastery(S.player,S.set,"g"),()=>startRound("g")),
         step(3,"להגיד ביוונית","רואים עברית ואומרים בקול"+(SR?" למיקרופון":""),mastery(S.player,S.set,"s"),()=>startRound("s")),
-        step(4,"הפכים","מתאימים כל מילה להפך שלה: ימין ושמאל, לפני ומאחורי",oppMastery(),()=>oppRound())),
+        step(4,"הפכים","מתאימים כל מילה להפך שלה: ימין ושמאל, לפני ומאחורי, קרוב ורחוק",oppMastery(),()=>oppRound())),
       el("label",{class:"toggle"},el("input",{type:"checkbox",checked:S.auto?"":null,onchange:e=>{S.auto=e.target.checked;save()}}),"להשמיע אוטומטית את היוונית")),
     el("section",{class:"panel"},el("div",{class:"label"},"ההתקדמות של "+S.player+" (ניחוש · אמירה)"),
       el("div",{class:"lessons"},...SKEYS.map((k,i)=>el("div",{class:"les hot"},el("span",{class:"n"},i+1),
