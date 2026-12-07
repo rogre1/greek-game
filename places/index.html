@@ -429,7 +429,8 @@ function showQ(){
       el("div",{class:"prompt"},el("span",{class:"he"},w.h)));
     if(SR){
       const mic=el("button",{class:"mic","aria-label":"להגיד בקול",onclick:()=>listen(w,mic,heard)},"🎤");
-      card.append(mic,heard,el("p",{class:"sub",style:"text-align:center;font-size:14px;margin:0"},"לוחצים על המיקרופון ואומרים את המילה ביוונית"));
+      const send=el("button",{class:"btn send",hidden:"",style:"background:var(--good)"},"✓ שלח את מה שאמרתי");
+      card.append(mic,heard,send,el("p",{class:"sub",style:"text-align:center;font-size:14px;margin:0"},"לוחצים על המיקרופון, אומרים את המילה ביוונית ולוחצים שלח"));
     }else{
       card.append(el("p",{class:"sub",style:"text-align:center"},"אמרו את המילה בקול, ואז בדקו את עצמכם"));
     }
@@ -439,17 +440,25 @@ function showQ(){
 }
 let rec=null;
 function listen(w,mic,heard){
-  if(rec){try{rec.stop()}catch(e){}return}
-  try{speechSynthesis.cancel()}catch(e){}
-  rec=new SR();rec.lang="el-GR";rec.interimResults=false;rec.maxAlternatives=5;
-  mic.classList.add("on");heard.textContent="מקשיב/ה…";
-  let got=false;
-  rec.onresult=e=>{got=true;const alts=[...e.results[0]].map(r=>r.transcript);
-    if(heardOk(w,alts)){score(true,w);feedback(true,w,alts[0])}
-    else{heard.replaceChildren("שמעתי: ",gr(alts[0]||"…")," · לא בדיוק. נסו שוב או הציגו תשובה")}};
-  rec.onerror=e=>{heard.textContent=e.error==="not-allowed"||e.error==="service-not-allowed"?"אין גישה למיקרופון. אפשר לבדוק את עצמכם עם הכפתור למטה":"לא שמעתי. נסו שוב"};
-  rec.onend=()=>{mic.classList.remove("on");rec=null;if(!got&&heard.textContent==="מקשיב/ה…")heard.textContent="לא שמעתי. נסו שוב"};
-  try{rec.start()}catch(e){mic.classList.remove("on");rec=null}
+  if(rec)return;
+  try{speechSynthesis.cancel();AUD.pause()}catch(e){}
+  const sendBtn=mic.parentNode.querySelector(".send");
+  const r=new SR();rec=r;r.lang="el-GR";r.interimResults=true;r.continuous=true;r.maxAlternatives=5;
+  let alts=[],done=false;
+  mic.classList.add("on");heard.textContent="מקשיב/ה… אומרים את המילה ולוחצים שלח";sendBtn.hidden=false;
+  const finish=()=>{
+    if(done)return;done=true;rec=null;mic.classList.remove("on");sendBtn.hidden=true;
+    try{r.abort()}catch(e){}
+    if(alts.length&&heardOk(w,alts)){score(true,w);feedback(true,w,alts[0]);return}
+    if(alts.length)heard.replaceChildren("שמעתי: ",gr(alts[0])," · לא בדיוק. אפשר לנסות שוב או להציג את התשובה");
+    else heard.textContent="לא נקלט כלום. אפשר לנסות שוב או להציג את התשובה";
+  };
+  sendBtn.onclick=finish;
+  r.onresult=e=>{alts=[];for(const res of e.results)for(const x of res)alts.push(x.transcript);
+    const best=[...e.results].map(res=>res[0].transcript).join(" ");if(best.trim()){alts.unshift(best);heard.replaceChildren("שומע/ת: ",gr(best))}};
+  r.onerror=e=>{if(e.error==="not-allowed"||e.error==="service-not-allowed"){done=true;rec=null;mic.classList.remove("on");sendBtn.hidden=true;heard.textContent="אין גישה למיקרופון. אפשר לבדוק את עצמכם עם הכפתור למטה"}};
+  r.onend=()=>{if(!done&&alts.length)finish()};
+  try{r.start()}catch(e){done=true;rec=null;mic.classList.remove("on");sendBtn.hidden=true;heard.textContent="המיקרופון לא נפתח. אפשר לבדוק את עצמכם עם הכפתור למטה"}
 }
 function selfCheck(w){
   if(rec){try{rec.abort()}catch(e){}}
