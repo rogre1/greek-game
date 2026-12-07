@@ -367,7 +367,7 @@ const FAST={g:4000,s:7000};
 function wordWeight(mode,w){
   const p=me(),e=p.box[mode+":"+w.id],cur=lvl(p,"r:"+mode);
   if(!Array.isArray(e))return 6;
-  const L=e[0];if(L===0)return 9;
+  const L=e[0];if(L===0)return 12;
   let x=5-L;
   if(e[2]&&e[2]<FAST[mode])x*=.35;
   if(e[3]===cur)x*=.15;
