@@ -361,10 +361,22 @@ function oppEnd(){
 
 /* ============ 2+3. ROUNDS ============ */
 let round=null;
+/* which words to ask: new words and words missed last time come first;
+   words answered right AND fast, or already in the previous round, are pushed back */
+const FAST={g:4000,s:7000};
+function wordWeight(mode,w){
+  const p=me(),e=p.box[mode+":"+w.id],cur=lvl(p,"r:"+mode);
+  if(!Array.isArray(e))return 6;
+  const L=e[0];if(L===0)return 9;
+  let x=5-L;
+  if(e[2]&&e[2]<FAST[mode])x*=.35;
+  if(e[3]===cur)x*=.15;
+  return Math.max(x,.05);
+}
 function chooseRound(mode,n){
   const ps=pool();const out=[];const used=new Set();
   while(out.length<Math.min(n,ps.length)){
-    const ws=ps.map(w=>used.has(w.id)?0:5-lvl(me(),mode+":"+w.id));const tot=ws.reduce((a,b)=>a+b,0);
+    const ws=ps.map(w=>used.has(w.id)?0:wordWeight(mode,w));const tot=ws.reduce((a,b)=>a+b,0);
     let r=Math.random()*tot,i=0;for(;i<ws.length;i++){r-=ws[i];if(r<=0&&ws[i]>0)break}
     i=Math.min(i,ps.length-1);if(used.has(ps[i].id))continue;used.add(ps[i].id);out.push(ps[i]);
   }
@@ -378,6 +390,7 @@ function distract(w,n){
 }
 function startRound(mode){
   const items=chooseRound(mode,10);
+  {const p=me();p.box["r:"+mode]=[lvl(p,"r:"+mode)+1,Date.now()];}
   round={mode,qs:items,i:0,first:items.length,correct:0,streak:0,missed:[],retried:new Set()};
   showQ();
 }
@@ -386,7 +399,7 @@ function topBar(){
   return el("div",{class:"top"},el("button",{class:"icon","aria-label":"חזרה למסך הבית",onclick:home},"✕"),el("div",{class:"prog"},el("i",{style:"width:"+pct+"%"})),el("div",{class:"streak",title:"רצף תשובות נכונות"},round.streak?"🔥"+round.streak:""));
 }
 function showQ(){
-  const w=round.qs[round.i];
+  const w=round.qs[round.i];round.t0=Date.now();
   const card=el("section",{class:"panel pop"});
   if(round.mode==="g"){
     card.append(el("span",{class:"tag"},"שלב 2 · לנחש מה זה"),el("p",{class:"ask"},"מה זה אומר?"),
@@ -430,11 +443,12 @@ function listen(w,mic,heard){
 }
 function selfCheck(w){
   if(rec){try{rec.abort()}catch(e){}}
+  round.tReveal=Date.now();
   const fb=el("div",{class:"fb pop",style:"background:var(--sea-soft)"},
     el("div",{class:"ans"},gr(w.g)),el("div",{class:"tr"},"הגייה: ",el("span",{dir:"ltr"},w.t)),
     el("div",{class:"row"},el("button",{class:"btn ghost",style:"width:auto",onclick:()=>say(w.g)},"🔊 השמעה")),
     el("div",{class:"label"},"ידעת?"),
-    el("div",{class:"dual"},el("button",{class:"btn",style:"background:var(--good)",onclick:()=>{score(true,w);next()}},"✓ ידעתי"),el("button",{class:"btn",style:"background:var(--bad)",onclick:()=>{score(false,w);next()}},"✗ עוד לא")),
+    el("div",{class:"dual"},el("button",{class:"btn",style:"background:var(--good)",onclick:()=>{score(true,w,round.tReveal-round.t0);next()}},"✓ ידעתי"),el("button",{class:"btn",style:"background:var(--bad)",onclick:()=>{score(false,w);next()}},"✗ עוד לא")),
     delBtn(w));
   const card=app.children[1];[...card.querySelectorAll("button")].forEach(b=>b.disabled=true);
   app.lastChild.replaceWith(fb);
@@ -459,11 +473,14 @@ function feedback(ok,w,heardTxt){
 }
 function delBtn(w){return el("button",{class:"btn ghost",style:"font-size:14px;padding:8px;color:var(--bad);border:0",onclick:()=>{if(!confirm("למחוק את "+w.g+" מהמשחק? (אפשר להחזיר אחר כך במסך הבית)"))return;delWord(w);
   round.qs=round.qs.filter((x,j)=>j<=round.i||x.id!==w.id);round.missed=round.missed.filter(x=>x.id!==w.id);next()}},"🗑 מחק את המילה מהמשחק")}
-function score(ok,w){
+function score(ok,w,ms){
+  if(ms==null)ms=Date.now()-round.t0;
   const isRetry=round.retried.has(w.id);const k=round.mode+":"+w.id;const p=me();
   if(ok){round.streak++;p.xp+=10+Math.min(round.streak,5)*2;if(!isRetry)round.correct++}
   else{round.streak=0;if(!isRetry){round.missed.push(w);round.retried.add(w.id);round.qs.push(w)}}
-  p.box[k]=[ok?Math.min(4,lvl(p,k)+1):0,Date.now()];save();schedulePush();
+  // a word missed this round stays "missed" even if the retry is right, so it comes back next round
+  if(!isRetry)p.box[k]=[ok?Math.min(4,lvl(p,k)+1):0,Date.now(),ok?ms:0,lvl(p,"r:"+round.mode)];
+  save();schedulePush();
   const s=document.querySelector(".streak");if(s)s.textContent=round.streak?"🔥"+round.streak:"";
 }
 function next(){round.i++;if(round.i>=round.qs.length)end();else showQ()}
