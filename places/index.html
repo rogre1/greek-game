@@ -236,7 +236,15 @@ const pick=a=>a[Math.random()*a.length|0];
 let elVoice=null;
 function loadVoice(){try{const vs=speechSynthesis.getVoices();elVoice=vs.find(v=>/^el/i.test(v.lang))||null}catch(e){}}
 try{loadVoice();speechSynthesis.onvoiceschanged=loadVoice}catch(e){}
-function say(txt){try{const u=new SpeechSynthesisUtterance(txt.replace(/\s*\/\s*/g,", "));u.lang="el-GR";if(elVoice)u.voice=elVoice;u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+/* recorded Greek audio per word (audio/<id>.mp3, voice Melina) so it works on every phone,
+   even without a Greek voice installed; one shared <audio> so iPhone allows later plays */
+const AUD=new Audio();AUD.preload="auto";
+function sayTTS(txt){try{const u=new SpeechSynthesisUtterance(txt.replace(/\s*\/\s*/g,", "));u.lang="el-GR";if(elVoice)u.voice=elVoice;u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function say(txt){
+  const w=W.find(x=>x.g===txt);
+  if(!w)return sayTTS(txt);
+  try{AUD.pause();AUD.src="audio/"+w.id+".mp3";AUD.currentTime=0;const pr=AUD.play();if(pr&&pr.catch)pr.catch(()=>{})}catch(e){sayTTS(txt)}
+}
 
 /* ============ SPEECH IN (say mode) ============ */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition||null;
@@ -307,7 +315,7 @@ function learn(i){
         el("button",{class:"btn ghost",disabled:i===0?"":null,onclick:()=>learn(i-1)},"→ הקודמת"),
         last?el("button",{class:"btn",id:"next",onclick:()=>startRound("g")},"לניחוש ←"):el("button",{class:"btn",id:"next",onclick:()=>learn(i+1)},"הבאה ←")))
   );
-  if(S.auto)setTimeout(()=>say(w.g),150);
+  if(S.auto)say(w.g);
 }
 
 /* ============ 4. OPPOSITES ============ */
@@ -411,7 +419,7 @@ function showQ(){
       score(ok,w);feedback(ok,w)}},o);opts.append(b)});
     card.append(opts);
     app.replaceChildren(topBar(),card,el("div"));
-    if(S.auto)setTimeout(()=>say(w.g),150);
+    if(S.auto)say(w.g);
   }else{
     const heard=el("p",{class:"heard"});
     const reveal=el("button",{class:"btn ghost",onclick:()=>selfCheck(w)},"להציג את התשובה");
