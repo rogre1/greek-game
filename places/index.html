@@ -461,7 +461,7 @@ function listen(w,mic,heard){
   try{r.start()}catch(e){done=true;rec=null;mic.classList.remove("on");sendBtn.hidden=true;heard.textContent="המיקרופון לא נפתח. אפשר לבדוק את עצמכם עם הכפתור למטה"}
 }
 function selfCheck(w){
-  if(rec){try{rec.abort()}catch(e){}}
+  if(rec){const r=rec;rec=null;r.onend=r.onresult=r.onerror=null;try{r.abort()}catch(e){}}
   round.tReveal=Date.now();
   const fb=el("div",{class:"fb pop",style:"background:var(--sea-soft)"},
     el("div",{class:"ans"},gr(w.g)),el("div",{class:"tr"},"הגייה: ",el("span",{dir:"ltr"},w.t)),
