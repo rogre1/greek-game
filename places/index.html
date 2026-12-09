@@ -273,7 +273,7 @@ try{loadVoice();speechSynthesis.onvoiceschanged=loadVoice}catch(e){}
 /* recorded Greek audio per word (audio/<id>.mp3, voice Melina) so it works on every phone,
    even without a Greek voice installed; one shared <audio> so iPhone allows later plays */
 const AUD=new Audio();AUD.preload="auto";
-function soundErr(e){const n=document.createElement("div");n.textContent="הטלפון לא נתן להשמיע ("+((e&&e.name)||"שגיאה")+"). אם זה אייפון: לבדוק שהמתג בצד לא על שקט ולהגביר ווליום";n.style.cssText="position:fixed;bottom:16px;left:16px;right:16px;background:#0E2A47;color:#fff;padding:12px 14px;border-radius:12px;font:600 15px Assistant,sans-serif;z-index:9;text-align:center";document.body.append(n);setTimeout(()=>n.remove(),5000)}
+function soundErr(e){if(e&&e.name==="AbortError")return;const n=document.createElement("div");n.textContent="הטלפון לא נתן להשמיע ("+((e&&e.name)||"שגיאה")+"). אם זה אייפון: לבדוק שהמתג בצד לא על שקט ולהגביר ווליום";n.style.cssText="position:fixed;bottom:16px;left:16px;right:16px;background:#0E2A47;color:#fff;padding:12px 14px;border-radius:12px;font:600 15px Assistant,sans-serif;z-index:9;text-align:center";document.body.append(n);setTimeout(()=>n.remove(),5000)}
 function sayTTS(txt){try{const u=new SpeechSynthesisUtterance(txt.replace(/\s*\/\s*/g,", "));u.lang="el-GR";if(elVoice)u.voice=elVoice;u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
 function say(txt){
   const w=W.find(x=>x.g===txt);
